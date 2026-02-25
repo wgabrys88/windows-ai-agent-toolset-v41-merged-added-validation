@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Franz Configuration</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d0d0f;--surface:#16161a;--border:#2a2a35;--accent:#4a9eff;--accent2:#ff6b35;--text:#e8e8f0;--text-dim:#6b6b80;--text-mid:#a0a0b8;--ok:#3ecf8e;--warn:#f0a000;--err:#ff4455;--mono:"Cascadia Code","Fira Code","Consolas",monospace}
+html,body{width:100%;min-height:100vh;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;font-size:13px}
+.container{max-width:1400px;margin:0 auto;padding:20px}
+h1{font-size:24px;font-weight:700;margin-bottom:4px;color:var(--accent)}
+.subtitle{font-size:12px;color:var(--text-dim);margin-bottom:24px;letter-spacing:.04em}
+.toolbar{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap}
+.toolbar button{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:8px 18px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;transition:all .15s}
+.toolbar button:hover{border-color:var(--accent);color:var(--accent)}
+.toolbar button.primary{background:var(--accent);color:#000;border-color:var(--accent)}
+.toolbar button.primary:hover{opacity:.85}
+.diagram-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:24px;overflow-x:auto}
+.diagram-wrap svg{display:block;margin:0 auto}
+.sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;margin-bottom:24px}
+.section{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
+.section h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.field{margin-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.field label{font-size:11px;font-weight:600;color:var(--text-mid);min-width:160px;text-transform:uppercase;letter-spacing:.04em}
+.field input[type="text"],.field input[type="number"]{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:5px 10px;border-radius:4px;font-family:var(--mono);font-size:12px;flex:1;min-width:100px}
+.field input[type="color"]{width:36px;height:28px;border:1px solid var(--border);border-radius:4px;background:var(--bg);cursor:pointer;padding:2px}
+.field input[type="range"]{flex:1;min-width:120px;accent-color:var(--accent)}
+.field .val{font-family:var(--mono);font-size:11px;color:var(--accent);min-width:50px;text-align:right}
+.field input[type="checkbox"]{accent-color:var(--accent);width:16px;height:16px}
+.field textarea{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:4px;font-family:var(--mono);font-size:11px;width:100%;min-height:120px;resize:vertical;line-height:1.5}
+.preview-row{display:flex;gap:20px;margin-bottom:24px;flex-wrap:wrap}
+.preview-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;flex:1;min-width:280px}
+.preview-box h3{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin-bottom:10px}
+.preview-box canvas{display:block;border:1px solid var(--border);border-radius:4px;background:#08080a}
+.toast{position:fixed;bottom:30px;right:30px;background:var(--ok);color:#000;padding:10px 20px;border-radius:6px;font-weight:700;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:1000}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Franz Configuration</h1>
+<div class="subtitle">Interactive configuration dashboard for the Franz vision-action agent</div>
+<div class="toolbar">
+<button class="primary" id="btn-save">Save to config.json</button>
+<button id="btn-export">Export JSON</button>
+<button id="btn-import">Import JSON</button>
+<input type="file" id="file-input" accept=".json" style="display:none"/>
+</div>
+
+<div class="diagram-wrap">
+<svg viewBox="0 0 1100 140" width="1100" height="140" xmlns="http://www.w3.org/2000/svg" id="flow-svg">
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#4a9eff"/></marker>
+</defs>
+<rect x="10" y="40" width="120" height="55" rx="8" fill="#1a1a2a" stroke="#4a9eff" stroke-width="1.5"/>
+<text x="70" y="63" text-anchor="middle" fill="#e8e8f0" font-size="10" font-weight="700">SCREEN</text>
+<text x="70" y="78" text-anchor="middle" fill="#6b6b80" font-size="9">CAPTURE</text>
+<line x1="130" y1="67" x2="158" y2="67" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="160" y="40" width="120" height="55" rx="8" fill="#1a1a2a" stroke="#ff6b35" stroke-width="1.5"/>
+<text x="220" y="63" text-anchor="middle" fill="#e8e8f0" font-size="10" font-weight="700">ORANGE HEAT</text>
+<text x="220" y="78" text-anchor="middle" fill="#6b6b80" font-size="9">OVERLAY</text>
+<line x1="280" y1="67" x2="308" y2="67" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="310" y="40" width="120" height="55" rx="8" fill="#1a1a2a" stroke="#00ccff" stroke-width="1.5"/>
+<text x="370" y="63" text-anchor="middle" fill="#e8e8f0" font-size="10" font-weight="700">GHOST / NOTES</text>
+<text x="370" y="78" text-anchor="middle" fill="#6b6b80" font-size="9">CREATION</text>
+<line x1="430" y1="67" x2="458" y2="67" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="460" y="40" width="120" height="55" rx="8" fill="#1a1a2a" stroke="#3ecf8e" stroke-width="1.5"/>
+<text x="520" y="63" text-anchor="middle" fill="#e8e8f0" font-size="10" font-weight="700">VLM CALL</text>
+<text x="520" y="78" text-anchor="middle" fill="#6b6b80" font-size="9">Qwen3-VL-2B</text>
+<line x1="580" y1="67" x2="608" y2="67" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="610" y="40" width="120" height="55" rx="8" fill="#1a1a2a" stroke="#f0a000" stroke-width="1.5"/>
+<text x="670" y="63" text-anchor="middle" fill="#e8e8f0" font-size="10" font-weight="700">PARSE JSON</text>
+<text x="670" y="78" text-anchor="middle" fill="#6b6b80" font-size="9">RESPONSE</text>
+<line x1="730" y1="67" x2="758" y2="67" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="760" y="40" width="120" height="55" rx="8" fill="#1a1a2a" stroke="#ff4455" stroke-width="1.5"/>
+<text x="820" y="63" text-anchor="middle" fill="#e8e8f0" font-size="10" font-weight="700">EXECUTE</text>
+<text x="820" y="78" text-anchor="middle" fill="#6b6b80" font-size="9">ACTIONS</text>
+<line x1="880" y1="67" x2="908" y2="67" stroke="#4a9eff" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="910" y="40" width="120" height="55" rx="8" fill="#1a1a2a" stroke="#a070ff" stroke-width="1.5"/>
+<text x="970" y="63" text-anchor="middle" fill="#e8e8f0" font-size="10" font-weight="700">ANNOTATED</text>
+<text x="970" y="78" text-anchor="middle" fill="#6b6b80" font-size="9">FRAME</text>
+<path d="M970,95 L970,120 Q970,130 960,130 L80,130 Q70,130 70,120 L70,95" fill="none" stroke="#4a9eff" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+<text x="520" y="126" text-anchor="middle" fill="#4a9eff" font-size="9" font-weight="600">LOOP</text>
+</svg>
+</div>
+
+<div class="preview-row">
+<div class="preview-box">
+<h3>Ghost Preview</h3>
+<canvas id="preview-ghost" width="240" height="100"></canvas>
+</div>
+<div class="preview-box">
+<h3>Heat Preview</h3>
+<canvas id="preview-heat" width="240" height="100"></canvas>
+</div>
+</div>
+
+<div class="sections">
+<div class="section">
+<h2>Server</h2>
+<div class="field"><label>Host</label><input type="text" id="f-host" value="127.0.0.1"/></div>
+<div class="field"><label>Port</label><input type="number" id="f-port" value="1234"/></div>
+<div class="field"><label>Log Level</label><input type="text" id="f-log_level" value="INFO"/></div>
+<div class="field"><label>Log to File</label><input type="checkbox" id="f-log_to_file" checked/></div>
+<div class="field"><label>Runs Directory</label><input type="text" id="f-runs_dir" value="runs"/></div>
+<div class="field"><label>Log Layout</label><input type="text" id="f-log_layout" value="flat"/></div>
+</div>
+<div class="section">
+<h2>VLM Connection</h2>
+<div class="field"><label>API URL</label><input type="text" id="f-api_url" value="http://127.0.0.1:1235/v1/chat/completions"/></div>
+<div class="field"><label>Model</label><input type="text" id="f-model" value="huihui-qwen3-vl-2b-instruct-abliterated"/></div>
+<div class="field"><label>Temperature</label><input type="range" id="f-temperature" min="0" max="2" step="0.05" value="0.4"/><span class="val" id="v-temperature">0.40</span></div>
+<div class="field"><label>Top P</label><input type="range" id="f-top_p" min="0" max="1" step="0.05" value="0.8"/><span class="val" id="v-top_p">0.80</span></div>
+<div class="field"><label>Max Tokens</label><input type="range" id="f-max_tokens" min="100" max="2000" step="50" value="600"/><span class="val" id="v-max_tokens">600</span></div>
+</div>
+<div class="section">
+<h2>Capture</h2>
+<div class="field"><label>Crop X1</label><input type="range" id="f-crop_x1" min="0" max="1000" step="1" value="116"/><span class="val" id="v-crop_x1">116</span></div>
+<div class="field"><label>Crop Y1</label><input type="range" id="f-crop_y1" min="0" max="1000" step="1" value="261"/><span class="val" id="v-crop_y1">261</span></div>
+<div class="field"><label>Crop X2</label><input type="range" id="f-crop_x2" min="0" max="1000" step="1" value="311"/><span class="val" id="v-crop_x2">311</span></div>
+<div class="field"><label>Crop Y2</label><input type="range" id="f-crop_y2" min="0" max="1000" step="1" value="608"/><span class="val" id="v-crop_y2">608</span></div>
+<div class="field"><label>Width</label><input type="number" id="f-capture_width" value="640"/></div>
+<div class="field"><label>Height</label><input type="number" id="f-capture_height" value="640"/></div>
+<div class="field"><label>Scale %</label><input type="number" id="f-capture_scale_percent" value="100"/></div>
+<div class="field"><label>Delay (s)</label><input type="number" id="f-capture_delay" value="0" step="0.1"/></div>
+</div>
+<div class="section">
+<h2>Execution</h2>
+<div class="field"><label>Boot Enabled</label><input type="checkbox" id="f-boot_enabled" checked/></div>
+<div class="field"><label>Physical Execution</label><input type="checkbox" id="f-physical_execution" checked/></div>
+<div class="field"><label>Action Delay (s)</label><input type="range" id="f-action_delay_seconds" min="0" max="1" step="0.01" value="0.08"/><span class="val" id="v-action_delay_seconds">0.08</span></div>
+<div class="field"><label>Drag Steps</label><input type="range" id="f-drag_duration_steps" min="1" max="100" step="1" value="20"/><span class="val" id="v-drag_duration_steps">20</span></div>
+<div class="field"><label>Drag Step Delay (s)</label><input type="range" id="f-drag_step_delay" min="0" max="0.1" step="0.001" value="0.01"/><span class="val" id="v-drag_step_delay">0.010</span></div>
+</div>
+<div class="section">
+<h2>Ghosts (Blue Notes)</h2>
+<div class="field"><label>Enabled</label><input type="checkbox" id="f-ghost_enabled" checked/></div>
+<div class="field"><label>Max Ghosts</label><input type="range" id="f-ghost_max" min="1" max="20" step="1" value="3"/><span class="val" id="v-ghost_max">3</span></div>
+<div class="field"><label>Max Age</label><input type="range" id="f-ghost_max_age" min="1" max="20" step="1" value="2"/><span class="val" id="v-ghost_max_age">2</span></div>
+<div class="field"><label>Opacity Base</label><input type="range" id="f-ghost_opacity_base" min="0" max="1" step="0.01" value="0.50"/><span class="val" id="v-ghost_opacity_base">0.50</span></div>
+<div class="field"><label>Opacity Decay</label><input type="range" id="f-ghost_opacity_decay" min="0" max="1" step="0.01" value="0.42"/><span class="val" id="v-ghost_opacity_decay">0.42</span></div>
+<div class="field"><label>Edge Glow</label><input type="checkbox" id="f-ghost_edge_glow" checked/></div>
+<div class="field"><label>Border Color</label><input type="color" id="f-ghost_border_color" value="#00ccff"/></div>
+<div class="field"><label>Border Width</label><input type="range" id="f-ghost_border_width" min="1" max="15" step="0.5" value="7.5"/><span class="val" id="v-ghost_border_width">7.5</span></div>
+<div class="field"><label>Dash On</label><input type="range" id="f-ghost_dash_on" min="1" max="30" step="1" value="11"/><span class="val" id="v-ghost_dash_on">11</span></div>
+<div class="field"><label>Dash Off</label><input type="range" id="f-ghost_dash_off" min="1" max="30" step="1" value="6"/><span class="val" id="v-ghost_dash_off">6</span></div>
+<div class="field"><label>Label Font Size</label><input type="range" id="f-ghost_label_font_size" min="6" max="24" step="1" value="10"/><span class="val" id="v-ghost_label_font_size">10</span></div>
+<div class="field"><label>Label BG Color</label><input type="color" id="f-ghost_label_bg_color" value="#0066cc"/></div>
+</div>
+<div class="section">
+<h2>Heat (Orange Shapes)</h2>
+<div class="field"><label>Enabled</label><input type="checkbox" id="f-heat_enabled" checked/></div>
+<div class="field"><label>Radius Scale</label><input type="range" id="f-heat_radius_scale" min="0.005" max="0.5" step="0.005" value="0.02"/><span class="val" id="v-heat_radius_scale">0.020</span></div>
+<div class="field"><label>Drag Steps</label><input type="range" id="f-heat_drag_steps" min="1" max="40" step="1" value="14"/><span class="val" id="v-heat_drag_steps">14</span></div>
+<div class="field"><label>Trail Turns</label><input type="range" id="f-heat_trail_turns" min="1" max="10" step="1" value="2"/><span class="val" id="v-heat_trail_turns">2</span></div>
+<div class="field"><label>Trail Shrink</label><input type="range" id="f-heat_trail_shrink" min="0.1" max="1" step="0.01" value="0.85"/><span class="val" id="v-heat_trail_shrink">0.85</span></div>
+</div>
+</div>
+
+<div class="sections">
+<div class="section" style="grid-column:1/-1">
+<h2>System Prompt</h2>
+<div class="field"><textarea id="f-system_prompt" rows="16"></textarea></div>
+</div>
+<div class="section" style="grid-column:1/-1">
+<h2>Boot VLM Output</h2>
+<div class="field"><textarea id="f-boot_vlm_output" rows="12"></textarea></div>
+</div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+'use strict';
+
+const defaultConfig={
+host:"127.0.0.1",port:1234,log_level:"INFO",log_to_file:true,runs_dir:"runs",log_layout:"flat",
+api_url:"http://127.0.0.1:1235/v1/chat/completions",model:"huihui-qwen3-vl-2b-instruct-abliterated",
+temperature:0.4,top_p:0.8,max_tokens:600,
+system_prompt:"",boot_vlm_output:"",
+capture_crop:{x1:116,y1:261,x2:311,y2:608},capture_width:640,capture_height:640,capture_scale_percent:100,capture_delay:0,
+boot_enabled:true,physical_execution:true,action_delay_seconds:0.08,drag_duration_steps:20,drag_step_delay:0.01,
+ghost_max:3,ghost_max_age:2,
+ui:{
+executed_heat:{enabled:true,radius_scale:0.02,drag_steps:14,trail_turns:2,trail_shrink:0.85},
+ghosts:{enabled:true,opacity_base:0.5,opacity_decay:0.42,edge_glow:true,border_color:"#00ccff",border_width:7.5,dash_on:11,dash_off:6,label_font_size:10,label_bg_color:"#0066cc"}
+}
+};
+
+function $(id){return document.getElementById(id)}
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000)}
+
+const sliders=[
+['temperature','v-temperature',v=>v.toFixed(2)],
+['top_p','v-top_p',v=>v.toFixed(2)],
+['max_tokens','v-max_tokens',v=>String(Math.round(v))],
+['crop_x1','v-crop_x1',v=>String(Math.round(v))],
+['crop_y1','v-crop_y1',v=>String(Math.round(v))],
+['crop_x2','v-crop_x2',v=>String(Math.round(v))],
+['crop_y2','v-crop_y2',v=>String(Math.round(v))],
+['action_delay_seconds','v-action_delay_seconds',v=>v.toFixed(2)],
+['drag_duration_steps','v-drag_duration_steps',v=>String(Math.round(v))],
+['drag_step_delay','v-drag_step_delay',v=>v.toFixed(3)],
+['ghost_max','v-ghost_max',v=>String(Math.round(v))],
+['ghost_max_age','v-ghost_max_age',v=>String(Math.round(v))],
+['ghost_opacity_base','v-ghost_opacity_base',v=>v.toFixed(2)],
+['ghost_opacity_decay','v-ghost_opacity_decay',v=>v.toFixed(2)],
+['ghost_border_width','v-ghost_border_width',v=>v.toFixed(1)],
+['ghost_dash_on','v-ghost_dash_on',v=>String(Math.round(v))],
+['ghost_dash_off','v-ghost_dash_off',v=>String(Math.round(v))],
+['ghost_label_font_size','v-ghost_label_font_size',v=>String(Math.round(v))],
+['heat_radius_scale','v-heat_radius_scale',v=>v.toFixed(3)],
+['heat_drag_steps','v-heat_drag_steps',v=>String(Math.round(v))],
+['heat_trail_turns','v-heat_trail_turns',v=>String(Math.round(v))],
+['heat_trail_shrink','v-heat_trail_shrink',v=>v.toFixed(2)],
+];
+
+for(const[name,valId,fmt]of sliders){
+const inp=$('f-'+name);
+const val=$(valId);
+if(inp&&val){
+inp.addEventListener('input',()=>{val.textContent=fmt(parseFloat(inp.value));updatePreviews()});
+}
+}
+
+$('f-ghost_border_color').addEventListener('input',updatePreviews);
+$('f-ghost_label_bg_color').addEventListener('input',updatePreviews);
+$('f-ghost_edge_glow').addEventListener('change',updatePreviews);
+$('f-heat_enabled').addEventListener('change',updatePreviews);
+$('f-ghost_enabled').addEventListener('change',updatePreviews);
+
+function collectConfig(){
+return{
+host:$('f-host').value,
+port:parseInt($('f-port').value)||1234,
+log_level:$('f-log_level').value,
+log_to_file:$('f-log_to_file').checked,
+runs_dir:$('f-runs_dir').value,
+log_layout:$('f-log_layout').value,
+api_url:$('f-api_url').value,
+model:$('f-model').value,
+temperature:parseFloat($('f-temperature').value),
+top_p:parseFloat($('f-top_p').value),
+max_tokens:parseInt($('f-max_tokens').value),
+system_prompt:$('f-system_prompt').value,
+boot_vlm_output:$('f-boot_vlm_output').value,
+capture_crop:{
+x1:parseInt($('f-crop_x1').value),
+y1:parseInt($('f-crop_y1').value),
+x2:parseInt($('f-crop_x2').value),
+y2:parseInt($('f-crop_y2').value)
+},
+capture_width:parseInt($('f-capture_width').value),
+capture_height:parseInt($('f-capture_height').value),
+capture_scale_percent:parseInt($('f-capture_scale_percent').value),
+capture_delay:parseFloat($('f-capture_delay').value),
+boot_enabled:$('f-boot_enabled').checked,
+physical_execution:$('f-physical_execution').checked,
+action_delay_seconds:parseFloat($('f-action_delay_seconds').value),
+drag_duration_steps:parseInt($('f-drag_duration_steps').value),
+drag_step_delay:parseFloat($('f-drag_step_delay').value),
+ghost_max:parseInt($('f-ghost_max').value),
+ghost_max_age:parseInt($('f-ghost_max_age').value),
+ui:{
+executed_heat:{
+enabled:$('f-heat_enabled').checked,
+radius_scale:parseFloat($('f-heat_radius_scale').value),
+drag_steps:parseInt($('f-heat_drag_steps').value),
+trail_turns:parseInt($('f-heat_trail_turns').value),
+trail_shrink:parseFloat($('f-heat_trail_shrink').value)
+},
+ghosts:{
+enabled:$('f-ghost_enabled').checked,
+opacity_base:parseFloat($('f-ghost_opacity_base').value),
+opacity_decay:parseFloat($('f-ghost_opacity_decay').value),
+edge_glow:$('f-ghost_edge_glow').checked,
+border_color:$('f-ghost_border_color').value,
+border_width:parseFloat($('f-ghost_border_width').value),
+dash_on:parseInt($('f-ghost_dash_on').value),
+dash_off:parseInt($('f-ghost_dash_off').value),
+label_font_size:parseInt($('f-ghost_label_font_size').value),
+label_bg_color:$('f-ghost_label_bg_color').value
+}
+}
+};
+}
+
+function applyConfig(cfg){
+$('f-host').value=cfg.host||'127.0.0.1';
+$('f-port').value=cfg.port||1234;
+$('f-log_level').value=cfg.log_level||'INFO';
+$('f-log_to_file').checked=cfg.log_to_file!==false;
+$('f-runs_dir').value=cfg.runs_dir||'runs';
+$('f-log_layout').value=cfg.log_layout||'flat';
+$('f-api_url').value=cfg.api_url||'';
+$('f-model').value=cfg.model||'';
+$('f-temperature').value=cfg.temperature??0.4;
+$('f-top_p').value=cfg.top_p??0.8;
+$('f-max_tokens').value=cfg.max_tokens??600;
+$('f-system_prompt').value=cfg.system_prompt||'';
+$('f-boot_vlm_output').value=cfg.boot_vlm_output||'';
+const cc=cfg.capture_crop||{};
+$('f-crop_x1').value=cc.x1??0;
+$('f-crop_y1').value=cc.y1??0;
+$('f-crop_x2').value=cc.x2??1000;
+$('f-crop_y2').value=cc.y2??1000;
+$('f-capture_width').value=cfg.capture_width??640;
+$('f-capture_height').value=cfg.capture_height??640;
+$('f-capture_scale_percent').value=cfg.capture_scale_percent??100;
+$('f-capture_delay').value=cfg.capture_delay??0;
+$('f-boot_enabled').checked=cfg.boot_enabled!==false;
+$('f-physical_execution').checked=cfg.physical_execution!==false;
+$('f-action_delay_seconds').value=cfg.action_delay_seconds??0.08;
+$('f-drag_duration_steps').value=cfg.drag_duration_steps??20;
+$('f-drag_step_delay').value=cfg.drag_step_delay??0.01;
+$('f-ghost_max').value=cfg.ghost_max??3;
+$('f-ghost_max_age').value=cfg.ghost_max_age??2;
+const uh=cfg.ui?.executed_heat||{};
+$('f-heat_enabled').checked=uh.enabled!==false;
+$('f-heat_radius_scale').value=uh.radius_scale??0.02;
+$('f-heat_drag_steps').value=uh.drag_steps??14;
+$('f-heat_trail_turns').value=uh.trail_turns??2;
+$('f-heat_trail_shrink').value=uh.trail_shrink??0.85;
+const ug=cfg.ui?.ghosts||{};
+$('f-ghost_enabled').checked=ug.enabled!==false;
+$('f-ghost_opacity_base').value=ug.opacity_base??0.5;
+$('f-ghost_opacity_decay').value=ug.opacity_decay??0.42;
+$('f-ghost_edge_glow').checked=ug.edge_glow!==false;
+$('f-ghost_border_color').value=ug.border_color||'#00ccff';
+$('f-ghost_border_width').value=ug.border_width??7.5;
+$('f-ghost_dash_on').value=ug.dash_on??11;
+$('f-ghost_dash_off').value=ug.dash_off??6;
+$('f-ghost_label_font_size').value=ug.label_font_size??10;
+$('f-ghost_label_bg_color').value=ug.label_bg_color||'#0066cc';
+for(const[name,valId,fmt]of sliders){
+const inp=$('f-'+name);
+const val=$(valId);
+if(inp&&val)val.textContent=fmt(parseFloat(inp.value));
+}
+updatePreviews();
+}
+
+function updatePreviews(){
+const gc=$('preview-ghost').getContext('2d');
+const cw=240,ch=100;
+gc.clearRect(0,0,cw,ch);
+gc.fillStyle='#12121a';
+gc.fillRect(0,0,cw,ch);
+const bc=$('f-ghost_border_color').value;
+const bw=parseFloat($('f-ghost_border_width').value);
+const don=parseInt($('f-ghost_dash_on').value);
+const doff=parseInt($('f-ghost_dash_off').value);
+const glow=$('f-ghost_edge_glow').checked;
+const fs=parseInt($('f-ghost_label_font_size').value);
+const lbg=$('f-ghost_label_bg_color').value;
+const opa=parseFloat($('f-ghost_opacity_base').value);
+gc.save();
+gc.globalAlpha=opa*0.96;
+gc.fillStyle='#335577';
+gc.fillRect(30,15,180,70);
+gc.restore();
+gc.save();
+gc.globalAlpha=1;
+gc.strokeStyle=bc;
+gc.lineWidth=bw;
+gc.setLineDash([don,doff]);
+gc.lineJoin='round';
+gc.lineCap='round';
+if(glow){gc.shadowColor='#00eeff';gc.shadowBlur=12}
+gc.strokeRect(33,18,174,64);
+gc.restore();
+gc.save();
+gc.font='bold '+fs+'px system-ui, sans-serif';
+gc.fillStyle=lbg;
+gc.globalAlpha=0.96;
+gc.fillRect(34,19,90,fs+12);
+gc.fillStyle='#ffffff';
+gc.textBaseline='top';
+gc.fillText('SAMPLE NOTE',40,25);
+gc.restore();
+
+const hc=$('preview-heat').getContext('2d');
+hc.clearRect(0,0,cw,ch);
+hc.fillStyle='#12121a';
+hc.fillRect(0,0,cw,ch);
+if($('f-heat_enabled').checked){
+const rs=parseFloat($('f-heat_radius_scale').value);
+const r=Math.max(cw,ch)*rs*4;
+const g=hc.createRadialGradient(80,50,0,80,50,r);
+g.addColorStop(0,'rgba(255,60,0,0.80)');
+g.addColorStop(0.3,'rgba(255,100,0,0.55)');
+g.addColorStop(0.65,'rgba(255,140,0,0.20)');
+g.addColorStop(1,'rgba(255,160,0,0)');
+hc.beginPath();hc.arc(80,50,r,0,Math.PI*2);hc.fillStyle=g;hc.fill();
+const g2=hc.createRadialGradient(160,50,0,160,50,r*0.7);
+g2.addColorStop(0,'rgba(255,60,0,0.80)');
+g2.addColorStop(0.3,'rgba(255,100,0,0.55)');
+g2.addColorStop(0.65,'rgba(255,140,0,0.20)');
+g2.addColorStop(1,'rgba(255,160,0,0)');
+hc.beginPath();hc.arc(160,50,r*0.7,0,Math.PI*2);hc.fillStyle=g2;hc.fill();
+}
+}
+
+$('btn-save').addEventListener('click',async()=>{
+const cfg=collectConfig();
+const json=JSON.stringify(cfg,null,2);
+if(window.showSaveFilePicker){
+try{
+const handle=await window.showSaveFilePicker({suggestedName:'config.json',types:[{description:'JSON',accept:{'application/json':['.json']}}]});
+const writable=await handle.createWritable();
+await writable.write(json);
+await writable.close();
+toast('Saved to config.json');
+}catch(e){if(e.name!=='AbortError')toast('Save failed: '+e)}
+}else{
+const blob=new Blob([json],{type:'application/json'});
+const a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download='config.json';
+a.click();
+URL.revokeObjectURL(a.href);
+toast('Downloaded config.json');
+}
+});
+
+$('btn-export').addEventListener('click',()=>{
+const cfg=collectConfig();
+const json=JSON.stringify(cfg,null,2);
+const blob=new Blob([json],{type:'application/json'});
+const a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download='config.json';
+a.click();
+URL.revokeObjectURL(a.href);
+toast('Exported config.json');
+});
+
+$('btn-import').addEventListener('click',()=>$('file-input').click());
+$('file-input').addEventListener('change',e=>{
+const file=e.target.files[0];
+if(!file)return;
+const reader=new FileReader();
+reader.onload=ev=>{
+try{
+const cfg=JSON.parse(ev.target.result);
+applyConfig(cfg);
+toast('Imported config.json');
+}catch(err){toast('Import failed: '+err)}
+};
+reader.readAsText(file);
+$('file-input').value='';
+});
+
+applyConfig(defaultConfig);
+</script>
+</body>
+</html>

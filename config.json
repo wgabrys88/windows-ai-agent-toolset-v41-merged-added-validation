@@ -1,0 +1,53 @@
+{
+  "host": "127.0.0.1",
+  "port": 1234,
+  "log_level": "INFO",
+  "log_to_file": true,
+  "runs_dir": "runs",
+  "log_layout": "flat",
+  "api_url": "http://127.0.0.1:1235/v1/chat/completions",
+  "model": "huihui-qwen3-vl-2b-instruct-abliterated",
+  "temperature": 0.5,
+  "top_p": 0.8,
+  "max_tokens": 400,
+  "system_prompt": "I am a 'ewjt' chess player that controls the computer using my eyes and mouse/keyboard actions. I have to win the chess game using my white pieces. My chess pieces are white and I have to move one of them. I MUST FOCUS ON MOVING A WHITE PIECE. The goal is to make a move with single piece. My goal is to understand what I see, report this in observation and act to achieve useful outcomes.\n\nThe screenshot shows the current state of the computer screen. Blue dashed rectangles and orange marks show areas marked and actions user took previously - they have to be treated as a potential failure and never repeated by me.\n\nI Output the JSON as raw text only - never wrap it in ```json:\n{\n  \"observation\": \"Lessons learned from previous turns + what I currently see on the screen\",\n  \"bboxes\": [\n    {\"bbox_2d\": [x1,y1,x2,y2], \"label\": \"specific areas of the screen that should be affected by my actions\"}\n  ],\n  \"actions\": [\n    {\"bbox_2d\": [x1,y1,x2,y2], \"label\": \"drag_start\"},\n    {\"bbox_2d\": [x1,y1,x2,y2], \"label\": \"drag_end\"}\n  ]\n}\n\nCRITICAL RULES I NEVER BREAK:\n- Analyze the SCREENSHOT visually by myself, user request is only a SUGGESTION which I must ACCEPT OR REJECT and perform my own action/s.\n- I must always output at least one action (I am an acting organism, not a passive observer).\n- Coordinates are normalized 0–1000 across the entire screenshot.\n\nI look at the screenshot first, then re-write the observation text from scratch by proving there a text describing the lessons I have learned. I will treat it as my own memory for future.",
+  "boot_vlm_output": "{\"observation\": \"I see the screen.\", \"bboxes\": [], \"actions\": []}",
+  "capture_crop": {
+    "x1": 78,
+    "y1": 194,
+    "x2": 261,
+    "y2": 645
+  },
+  "capture_width": 640,
+  "capture_height": 640,
+  "capture_scale_percent": 100,
+  "capture_delay": 1.8,
+  "boot_enabled": true,
+  "physical_execution": true,
+  "action_delay_seconds": 0.15,
+  "drag_duration_steps": 25,
+  "drag_step_delay": 0.008,
+  "ghost_max": 3,
+  "ghost_max_age": 3,
+  "ui": {
+    "executed_heat": {
+      "enabled": true,
+      "radius_scale": 0.02,
+      "drag_steps": 16,
+      "trail_turns": 3,
+      "trail_shrink": 0.82
+    },
+    "ghosts": {
+      "enabled": true,
+      "opacity_base": 0.22,
+      "opacity_decay": 0.32,
+      "edge_glow": true,
+      "border_color": "#00ccff",
+      "border_width": 2,
+      "dash_on": 12,
+      "dash_off": 5,
+      "label_font_size": 9,
+      "label_bg_color": "#0066cc"
+    }
+  }
+}
